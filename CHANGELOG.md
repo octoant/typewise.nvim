@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/octoant/twain.nvim/compare/v0.4.0...v0.4.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* map the keys only once per session ([3a7c2a4](https://github.com/octoant/twain.nvim/commit/3a7c2a4a9d3a7c5b3346e1d40642ea6b035ddf3f2c328108b0b048c40632ea3e))
+
 ## [0.4.0](https://github.com/octoant/twain.nvim/compare/v0.3.0...v0.4.0) (2026-12-26)
 
 
