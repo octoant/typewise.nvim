@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/octoant/twain.nvim/compare/v0.4.1...v0.4.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* handle quotes typed after backslashes ([76feae3](https://github.com/octoant/twain.nvim/commit/76feae37896484001479400f520ca8e90629f072eabe197c267d3307a8124cb8))
+
 ## [0.4.1](https://github.com/octoant/twain.nvim/compare/v0.4.0...v0.4.1) (2026-12-26)
 
 
