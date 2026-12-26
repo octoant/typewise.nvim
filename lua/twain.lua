@@ -30,8 +30,11 @@ function M.setup(opts)
 
   vim.api.nvim_create_autocmd({ "InsertEnter", "CmdlineEnter" }, {
     group = vim.api.nvim_create_augroup(AUGROUP, { clear = true }),
-    once = true,
     callback = function()
+      -- Not `once = true`: it holds per event, so the first `:` after the
+      -- first InsertEnter would map the keys again, over the user's own.
+      -- Clearing the group removes the autocmd for both events.
+      vim.api.nvim_create_augroup(AUGROUP, { clear = true })
       require("twain.insert").setup()
     end,
   })
