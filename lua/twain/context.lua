@@ -9,6 +9,8 @@
 --- matching) are lazy: a metatable computes them on first access and
 --- stores them with `rawset`, so a decision that never looks at the syntax
 --- never pays for it, and one that does pays once.
+local treesitter = require("twain.treesitter")
+
 local M = {}
 
 --- What a rule or handler sees. Fields marked lazy are computed the first
@@ -25,17 +27,84 @@ local M = {}
 ---@field next string the byte after the cursor, "" at the end of the line
 ---@field word string the identifier (`[%w_]+`) that ends right at the cursor, "" if none
 ---@field filetype string the filetype at the cursor: the buffer's
----@field syntax "string"|"comment"|false lazy: whether the cursor is in a string or a comment; always false until twain reads syntax
----@field has_parser boolean lazy: whether a parser can tell the syntax; always false for now
+---@field syntax "string"|"comment"|false lazy: whether the cursor is in a string or a comment according to treesitter; false in code and without a parser
+---@field has_parser boolean lazy: whether the buffer has a treesitter parser
 ---@field lines_above string lazy: up to 100 lines above the cursor line, joined with "\n"
 ---@field lines_below string lazy: up to 100 lines below the cursor line, joined with "\n"
 
---- Fills the lazy syntax fields. There is no syntax yet: the cursor is always
---- in code, and the rules read the text alone.
+-- Treesitter node types differ from grammar to grammar (`string`,
+-- `string_literal`, `raw_string_literal`, `template_string`, `char_literal`,
+-- `line_comment`, ...), so they are matched by substring rather than by
+-- name: one list then covers every language without knowing any of them.
+
+--- Substrings of node types that are string literals.
+local STRING_TYPES = { "string", "char", "template", "heredoc", "raw_" }
+--- Substrings of node types that are comments.
+local COMMENT_TYPES = { "comment" }
+--- Substrings of node types that are code inside a string: `{x}` in an
+--- f-string, `${x}` in a template literal. Found before the string around
+--- them, they make the cursor count as code.
+local CODE_TYPES = { "interpolation", "substitution", "template_substitution", "format_expression" }
+--- How many ancestors of the node at the cursor are looked at. A string or
+--- comment is always close to the leaves; going further up would only find
+--- statements and blocks, and cost time.
+local MAX_DEPTH = 6
+
+--- Whether a node type contains one of the substrings (plain find, no
+--- patterns).
+---@param node_type string
+---@param patterns string[] plain substrings
+---@return boolean
+local function type_matches(node_type, patterns)
+  for _, pattern in ipairs(patterns) do
+    if node_type:find(pattern, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+---@return ("string"|"comment")?, boolean has_parser, TSNode? string_node
+local function syntax_at_cursor()
+  if not treesitter.fresh_parser() then
+    return nil, false
+  end
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  local ok, node = pcall(vim.treesitter.get_node, {
+    pos = { row - 1, math.max(col - 1, 0) },
+    ignore_injections = false,
+  })
+  if not ok then
+    return nil, true
+  end
+  local depth = 0
+  while node and depth < MAX_DEPTH do
+    local node_type = node:type()
+    if type_matches(node_type, CODE_TYPES) then
+      return nil, true  -- `{...}` inside an f-string or a template is code again
+    elseif type_matches(node_type, COMMENT_TYPES) then
+      return "comment", true
+    elseif type_matches(node_type, STRING_TYPES) then
+      -- `string_content` sits inside `string`: the quotes belong to the outer
+      -- node, so climb to the last ancestor that is still a string
+      local parent = node:parent()
+      while parent and type_matches(parent:type(), STRING_TYPES) do
+        node, parent = parent, parent:parent()
+      end
+      return "string", true, node
+    end
+    node, depth = node:parent(), depth + 1
+  end
+  return nil, true
+end
+
+--- Fills the lazy syntax fields at once (`syntax`, `has_parser`): they come
+--- from the same treesitter lookup.
 ---@param ctx twain.Context
 local function compute_syntax(ctx)
-  rawset(ctx, "syntax", false)
-  rawset(ctx, "has_parser", false)
+  local syntax, has_parser, _ = syntax_at_cursor()
+  rawset(ctx, "syntax", syntax or false)
+  rawset(ctx, "has_parser", has_parser)
 end
 
 --- Lines read on each side of the cursor line for brace matching. Balanced
