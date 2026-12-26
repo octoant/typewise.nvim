@@ -1,4 +1,22 @@
+--- This is the public entry point. It holds the functions a user calls from
+--- their config (`setup`, `is_enabled`, `enable`, `disable`, `toggle`)
+--- and nothing else: the work is done by the modules it delegates to.
+---
+--- ```lua
+--- require("twain").setup({
+---   disable = { "balance" },
+--- })
+--- ```
+---
+--- Loading is lazy on purpose. `setup()` only validates and stores the
+--- options; the keys are mapped on the first `InsertEnter` or `CmdlineEnter`,
+--- so a session that never types pays nothing beyond reading this file.
 local M = {}
+
+--- Augroup of the one-shot autocmd that maps the keys. Recreated with
+--- `clear = true` on every `setup()`, so calling `setup()` twice never maps
+--- the keys twice.
+local AUGROUP = "twain.load"
 
 --- Stores the options and arranges for the keys to be mapped on first use.
 ---
@@ -9,6 +27,14 @@ local M = {}
 function M.setup(opts)
   require("twain.config").setup(opts)
   require("twain.engine").reset()
+
+  vim.api.nvim_create_autocmd({ "InsertEnter", "CmdlineEnter" }, {
+    group = vim.api.nvim_create_augroup(AUGROUP, { clear = true }),
+    once = true,
+    callback = function()
+      require("twain.insert").setup()
+    end,
+  })
 end
 
 --- Whether twain works in the current buffer: the buffer's switch when
