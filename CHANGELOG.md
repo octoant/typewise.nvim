@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/octoant/twain.nvim/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### Features
+
+* detect strings and comments with treesitter ([d430fec](https://github.com/octoant/twain.nvim/commit/d430fec4db4848668030a092bb66052b961cd3706034b0a9db2c44db8f17ed64))
+
 ## [0.5.0](https://github.com/octoant/twain.nvim/compare/v0.4.2...v0.5.0) (2026-12-26)
 
 
