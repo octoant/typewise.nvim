@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/octoant/twain.nvim/compare/v0.4.2...v0.5.0) (2026-12-26)
+
+
+### Features
+
+* edit pairs with &lt;CR&gt;, &lt;BS&gt; and &lt;Space&gt; ([86513e1](https://github.com/octoant/twain.nvim/commit/86513e1a9e4cb0d12c851d577662900fc5c853d5aab1ae8734069fa6b690370f))
+
 ## [0.4.2](https://github.com/octoant/twain.nvim/compare/v0.4.1...v0.4.2) (2026-12-26)
 
 
