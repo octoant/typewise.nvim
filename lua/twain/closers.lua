@@ -59,16 +59,51 @@ end
 
 --- The mark of the tracked `close` right after the cursor, if there is one.
 ---@param close string
+---@param offset? integer characters to skip after the cursor, default 0
 ---@return integer? mark
-function M.after_cursor(close)
+function M.after_cursor(close, offset)
   local row, col = cursor()
-  return M.at(row, col, close)
+  return M.at(row, col + (offset or 0), close)
+end
+
+--- Position of the tracked `close` that starts the next line, when only
+--- whitespace follows the cursor. This is the "fly" case: `{` <CR> leaves
+--- the `}` on the line below, and typing `}` at the end of the block should
+--- jump past it rather than add another.
+---
+--- ```
+--- if (x) {
+---   foo();‸      + `}` jumps past the `}` below
+--- }
+--- ```
+---@param close string
+---@return integer? row 0-based
+---@return integer? col 0-based
+---@return integer? mark
+function M.on_next_line(close)
+  local row, col = cursor()
+  local lines = vim.api.nvim_buf_get_lines(0, row, row + 2, false)
+  if #lines < 2 or not lines[1]:sub(col + 1):match("^%s*$") then
+    return nil
+  end
+  local next_col = (lines[2]:find("%S") or 0) - 1
+  local mark = next_col >= 0 and M.at(row + 1, next_col, close)
+  if mark then
+    return row + 1, next_col, mark
+  end
 end
 
 --- Stops tracking a closing character: it was stepped over, so it now
 --- counts as typed.
 ---@param mark integer
 function M.forget(mark) vim.api.nvim_buf_del_extmark(0, NAMESPACE, mark) end
+
+--- Moves the cursor right after the closing character at (row, col). Called
+--- through `<Cmd>` from the fly case, since an expression mapping may not
+--- move the cursor across lines.
+---@param row integer 0-based
+---@param col integer 0-based
+function M.jump_past(row, col) vim.api.nvim_win_set_cursor(0, { row + 1, col + 1 }) end
 
 --- Forgets every tracked character of a buffer when Insert mode ends.
 function M.setup()

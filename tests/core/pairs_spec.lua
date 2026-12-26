@@ -76,6 +76,43 @@ case("quote after a word", {
 })
 
 -- <BS>, <CR>, <Space>
+case("<BS> deletes the pair", {
+  before = "‸",
+  keys = "(<BS>",
+  after = "‸",
+})
+case("<CR> splits the pair", {
+  before = [[
+    local t = ‸
+  ]],
+  keys = "{<CR>a = 1",
+  after = [[
+    local t = {
+      a = 1‸
+    }
+  ]],
+})
+case("fly: } jumps to the one below", {
+  before = [[
+    local t = ‸
+  ]],
+  keys = "{<CR>a = 1}x",
+  after = [[
+    local t = {
+      a = 1
+    }x‸
+  ]],
+})
+case("<Space> pads", {
+  before = "‸",
+  keys = "f( ",
+  after = "f( ‸ )",
+})
+case("<Space>: type, then step over", {
+  before = "‸",
+  keys = "f( x);",
+  after = "f( x );‸",
+})
 case("<Space>: <BS> removes both", {
   before = "‸",
   keys = "f( <BS>x",
@@ -173,12 +210,20 @@ case("no parser: an odd quote closes", {
   filetype = "conf",
 })
 
--- abbreviations still expand on a mapped <Space>
+-- abbreviations still expand on a mapped <Space> and <CR>
 vim.cmd("iabbrev teh the")
-case("abbreviation", {
+case("abbreviation on <Space>", {
   before = "‸",
   keys = "teh x",
   after = "the x‸",
+})
+case("abbreviation on <CR>", {
+  before = [[‸]],
+  keys = "teh<CR>x",
+  after = [[
+    the
+    x‸
+  ]],
 })
 
 -- a quote after a backslash: escaped after an odd number of them

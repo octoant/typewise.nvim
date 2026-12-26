@@ -1,8 +1,16 @@
 local log = require("twain.log")
 
+--- Which keys twain maps besides the opening and closing characters,
+--- which it always maps. See `M.schema.keys`.
+---@class (exact) twain.Keys
+---@field cr boolean map <CR>: split a pair
+---@field bs boolean map <BS>: delete a pair
+---@field space boolean map <Space>: pad a pair on both sides
+
 --- The options. Each field is described in `M.schema`.
 ---@class (exact) twain.Config
 ---@field disable string[]
+---@field keys twain.Keys
 
 --- The module: its functions, and every option readable as a field.
 ---@class twain.config : twain.Config
@@ -12,6 +20,8 @@ local M = {}
 ---@class (exact) twain.SchemaElement
 ---@field type type|type[]|fun(value: any): boolean, string what `check` checks holds the value against
 ---@field default any value when the option is not given
+---@field deep_extend? boolean merge the given table over the default instead of replacing it
+---@field fields? table<string, type|type[]|fun(value: any): boolean, string> the keys a table option may have; another key is a typo
 ---@field description string
 
 --- Raises "<name>: expected <what>, got <value>" when `value` does not
@@ -60,6 +70,25 @@ M.schema = {
       `:checkhealth twain` lists every name.
     ]],
   },
+
+  keys = {
+    type = "table",
+    deep_extend = true,
+    default = { cr = true, bs = true, space = true },
+    fields = {
+      cr = "boolean",
+      bs = "boolean",
+      space = "boolean",
+    },
+    description = [[
+      Keys to map besides the opening and closing characters:
+        • `cr`: splits a pair, a string, closes a block, ...;
+        • `bs`: deletes a pair, an empty block;
+        • `space`: pads a pair on both sides.
+      <CR>, <BS> and <Space> are left alone when another plugin already maps
+      them in Insert mode: a completion plugin's <CR> wins.
+    ]],
+  },
 }
 
 --- The options in use, read through the module's `__index`. The same
@@ -72,6 +101,23 @@ local options = {}  ---@diagnostic disable-line: missing-fields
 ---@type table<string, true>
 local off = {}
 
+--- Checks one option given by the user: its type, and the type of each
+--- field the schema lists. An unknown field is a typo: it is reported and
+--- otherwise ignored.
+---@param name string
+---@param value any
+---@param elem twain.SchemaElement
+local function validate(name, value, elem)
+  check(name, value, elem.type)
+  for field, field_value in pairs(elem.fields and value or {}) do
+    if elem.fields[field] then
+      check(name .. "." .. field, field_value, elem.fields[field])
+    else
+      log.warn("twain: ignoring unknown option '%s.%s'", name, field)
+    end
+  end
+end
+
 --- The value of one option in the config: the default when the user left
 --- it out, the user's value merged over the default where the schema says so.
 ---@param element twain.SchemaElement
@@ -80,6 +126,8 @@ local off = {}
 local function resolve(element, value)
   if value == nil then
     value = vim.deepcopy(element.default)
+  elseif element.deep_extend then
+    value = vim.tbl_deep_extend("force", element.default, value)
   end
   return value
 end
@@ -94,7 +142,7 @@ function M.setup(opts)
   check("opts", opts, "table")
   for name, value in pairs(opts) do
     if M.schema[name] then
-      check(name, value, M.schema[name].type)
+      validate(name, value, M.schema[name])
     else
       log.warn("twain: ignoring unknown option '%s'", name)
     end

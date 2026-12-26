@@ -4,7 +4,7 @@
 ---
 --- ```lua
 --- require("twain").setup({
----   disable = { "balance" },
+---   disable = { "fly" },
 --- })
 --- ```
 ---
