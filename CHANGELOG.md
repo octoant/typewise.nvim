@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/octoant/twain.nvim/compare/v0.3.0...v0.4.0) (2026-12-26)
+
+
+### Features
+
+* map brackets and quotes in Insert mode ([#10](https://github.com/octoant/twain.nvim/issues/10)) ([6540362](https://github.com/octoant/twain.nvim/commit/6540362e4b6cda777dcbcaa240bd768fd9c3e4ff3273f9511bd5d350ec1de93e))
+
 ## [0.3.0](https://github.com/octoant/twain.nvim/compare/v0.2.0...v0.3.0) (2026-12-26)
 
 
