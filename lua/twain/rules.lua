@@ -30,9 +30,8 @@ local M = {}
 --- character opens a pair as usual (no opinion).
 ---@type twain.Rule
 local function escaped(ctx)
-  local backslashes = #(ctx.before:match("\\*$"))
-  if backslashes % 2 == 1 then
-    return false
+  if text.escaped(ctx.before) then
+   return false
   end
 end
 

@@ -15,6 +15,7 @@
 local closers = require("twain.closers")
 local keycodes = require("twain.keycodes")
 local engine = require("twain.engine")
+local text = require("twain.text")
 
 local M = {}
 
@@ -32,7 +33,13 @@ function M.open(open, close)
   if not ctx then
     return open
   end
-  if open == close and ctx.next == close and ctx.prev ~= "\\" then
+  if open == close and ctx.next == close then
+    -- A quote right before the same quote steps over it, unless it is
+    -- escaped: an odd number of backslashes before it (`"\‸"`), not an even
+    -- one (`"a\\‸"`), where the backslash escapes itself
+    if text.escaped(ctx.before) then
+      return open
+    end
     return keycodes.right()  -- a quote right before the same quote steps over it
   end
   if not engine.decide(ctx) then

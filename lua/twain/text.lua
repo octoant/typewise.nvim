@@ -27,6 +27,13 @@ function M.count_unescaped(text, char)
   return count
 end
 
+--- Whether a character typed after `before` is escaped: `before` ends in an
+--- odd number of backslashes. An even number (`\\`) escapes the backslash
+--- itself.
+---@param before string
+---@return boolean
+function M.escaped(before) return #before:match("\\*$") % 2 == 1 end
+
 --- How many closing characters in `text` have no opening one before them in
 --- `text`. Called with the text after the cursor: `a) b)` gives 2, `(a) b)`
 --- gives 1.
